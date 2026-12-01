@@ -28,6 +28,13 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      # CommunityToolkit.Aspire.Hosting.Dapr stays on 13.0.0, the version that works with Aspire 17.
+      - dependency-name: "CommunityToolkit.Aspire.*"
+        update-types: ["version-update:semver-major"]
+      # The READMEs pin the Aspire CLI to 17.0.0, so Aspire.* stays on 17.x until the READMEs move
+      # to the next major with it.
+      - dependency-name: "Aspire.*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
