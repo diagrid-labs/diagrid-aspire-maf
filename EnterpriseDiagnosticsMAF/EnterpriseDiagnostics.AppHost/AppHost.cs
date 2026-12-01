@@ -10,7 +10,7 @@ var openAiApiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
 // USE_CATALYST=true runs against Diagrid, anything else runs against the locally installed Dapr.
 var useCatalyst = bool.TryParse(Environment.GetEnvironmentVariable("USE_CATALYST"), out var catalyst) && catalyst;
 
-var apiService = builder.AddProject<Projects.EnterpriseDiagnostics_ApiService>("maf-app")
+var apiService = builder.AddDotnetProject("maf-app", "../EnterpriseDiagnostics.ApiService/EnterpriseDiagnostics.ApiService.csproj")
     .WithEnvironment("OPENAI_API_KEY", openAiApiKey);
 
 if (useCatalyst)
