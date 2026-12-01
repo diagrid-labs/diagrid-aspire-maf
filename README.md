@@ -13,9 +13,9 @@ This repo contains an agentic application that runs a full diagnostic sweep on t
 The solution is built on:
 
 - **.NET 10 / ASP.NET Core** — host for the workflow service.
-- **.NET Aspire** — orchestrates the local development topology (AppHost + ServiceDefaults).
+- **Aspire 17** — orchestrates the local development topology (AppHost + ServiceDefaults).
 - **Dapr / Diagrid** — the workflow runtime. Locally installed Dapr (sidecar started by the AppHost, with Valkey as the state store) or Diagrid (managed workflow runtime, provisioned by the AppHost via `AddCatalystProject(...)` with `EnableManagedWorkflow = true`).
-- **Microsoft Agent Framework** (`Microsoft.Agents.AI`) — the `ChatClientAgent` abstraction used for each diagnostic role.
+- **Microsoft Agent Framework** (`Microsoft.Agents.AI` 1.9) — the `ChatClientAgent` abstraction used for each diagnostic role.
 - **Diagrid.AI.Microsoft.AgentFramework** — Diagrid integration that runs each agent invocation as a Dapr Workflow activity, so agent calls are checkpointed and replay-safe.
 - **OpenAI** (`gpt-4o-mini`) — chat backend for the agents, accessed via `Microsoft.Extensions.AI.OpenAI`.
 
@@ -35,14 +35,33 @@ The AppHost supports two modes, selected by the `USE_CATALYST` environment varia
 
 Required for both modes:
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download)
-- [Aspire CLI](https://aspire.dev/get-started/install-cli/)
+- [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download). `global.json` pins 10.0.400 or a later patch.
+- The [Aspire CLI](https://aspire.dev/get-started/install-cli/), pinned to 17.0.0 (an Aspire 13 CLI can't run this AppHost). Install it with:
+
+  ```shell
+  curl -sSL https://aka.ms/aspire/get/install.sh | bash -s -- --version 17.0.0
+  ```
+
+  On Windows, in PowerShell:
+
+  ```powershell
+  & ([scriptblock]::Create((irm https://aka.ms/aspire/get/install.ps1))) -Version 17.0.0
+  ```
+
 - [Docker](https://www.docker.com/products/docker-desktop/) or [Podman](https://podman.io/docs/installation) (Valkey runs as a container in local Dapr mode)
 - An OpenAI API key, exported as `OPENAI_API_KEY` in the shell that launches the AppHost
 
 Additionally for **local Dapr** mode:
 
-- [Dapr CLI](https://docs.dapr.io/getting-started/install-dapr-cli/), initialized with `dapr init` (provides the Dapr runtime, placement and scheduler services)
+- The [Dapr CLI](https://docs.dapr.io/getting-started/install-dapr-cli/) 1.19.1 with the 1.19.2 runtime (placement and scheduler services included). If you have an older Dapr installed, start clean:
+
+  ```shell
+  dapr uninstall --all
+  dapr init --runtime-version 1.19.2
+  dapr --version
+  ```
+
+  `dapr --version` should show CLI version 1.19.1 and runtime version 1.19.2.
 - Optional: the [Diagrid Dapr Dev Dashboard](https://github.com/diagridio/dev-dashboard) (`diagrid-dev-dashboard`). If it is not installed, only the `dapr-dev-dashboard` resource fails to start; the app still runs.
 
   ```shell
@@ -103,7 +122,7 @@ $env:OPENAI_API_KEY="sk-..."    # Windows PowerShell
 
 ### Option A: local Dapr
 
-Make sure Dapr is initialized (`dapr init`) and Docker is running, then start the AppHost from the `EnterpriseDiagnosticsMAF` folder:
+Make sure Dapr is initialized (`dapr init --runtime-version 1.19.2`) and Docker is running, then start the AppHost from the `EnterpriseDiagnosticsMAF` folder:
 
 ```shell
 aspire run
@@ -114,6 +133,8 @@ The AppHost then:
 - Starts a **Valkey** container (port 16379) used as the state store for workflow state, configured in `EnterpriseDiagnostics.AppHost/Resources/state.yaml` (`workflow-store`, plus `agent-registry` for the agent metadata).
 - Starts the **ApiService** (`maf-app`) with a Dapr sidecar that loads the components from `Resources/`, and waits for Valkey to be ready.
 - Starts the **Diagrid Dapr Dev Dashboard** as the `dapr-dev-dashboard` resource (http://localhost:9090) to inspect workflow instances, their history, and sidecar logs.
+
+> On the very first run Valkey is pulled and started while the Dapr sidecar already tries to connect. If the `maf-app-dapr-cli` resource fails with `error connecting to redis at localhost:16379`, restart that resource (or run `aspire run` again).
 
 ### Option B: Diagrid
 
@@ -168,6 +189,15 @@ With `USE_CATALYST=true` the AppHost:
 - Starts the **ApiService** (`maf-app`) wired to that Diagrid project, with `OPENAI_API_KEY` forwarded into its environment.
 
 Navigate to the Aspire dashboard (in either mode), open the Resources page, and click on the Diagrid Console link. Open the `aspire-maf` project via the *Projects* item in the left menu, then select the [Workflows item](https://catalyst.diagrid.io/workflows/executions) under *Operate* in the left menu. Once you've started a workflow with the `start` endpoint you can view the workflow state here.
+
+## Tests
+
+The unit tests in `EnterpriseDiagnostics.Tests` run the workflow against a substituted `WorkflowContext` with canned model answers. They need no Dapr, Docker, Diagrid account or OpenAI key:
+
+```shell
+cd EnterpriseDiagnosticsMAF
+dotnet test
+```
 
 ## Endpoints
 
