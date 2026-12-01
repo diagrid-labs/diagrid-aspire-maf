@@ -1,0 +1,30 @@
+# Calls the shared reusable workflows in diagrid-labs/.github (see ci/README.md there).
+# There is no smoke job: running the AppHost needs an OpenAI key, and CI must not need a secret.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: diagrid-labs/.github/.github/workflows/dotnet-build-test.yml@v1
+    with:
+      build-targets: |
+        EnterpriseDiagnosticsMAF/EnterpriseDiagnostics.sln
+      test-projects: |
+        EnterpriseDiagnosticsMAF/EnterpriseDiagnostics.Tests/EnterpriseDiagnostics.Tests.csproj
+
+  notify:
+    needs: [build]
+    if: failure() && github.event_name == 'schedule'
+    permissions:
+      issues: write
+    uses: diagrid-labs/.github/.github/workflows/notify-scheduled-failure.yml@v1

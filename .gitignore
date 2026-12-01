@@ -429,3 +429,6 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# Shared CI scripts checked out by the reusable workflows
+.ci-shared/
