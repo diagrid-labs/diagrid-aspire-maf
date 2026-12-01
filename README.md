@@ -131,10 +131,8 @@ aspire run
 The AppHost then:
 
 - Starts a **Valkey** container (port 16379) used as the state store for workflow state, configured in `EnterpriseDiagnostics.AppHost/Resources/state.yaml` (`workflow-store`, plus `agent-registry` for the agent metadata).
-- Starts the **ApiService** (`maf-app`) with a Dapr sidecar that loads the components from `Resources/`, and waits for Valkey to be ready.
+- Starts the **ApiService** (`maf-app`) with a Dapr sidecar that loads the components from `Resources/`. The sidecar (`maf-app-dapr-cli`) waits until Valkey is healthy before it starts.
 - Starts the **Diagrid Dapr Dev Dashboard** as the `dapr-dev-dashboard` resource (http://localhost:9090) to inspect workflow instances, their history, and sidecar logs.
-
-> On the very first run Valkey is pulled and started while the Dapr sidecar already tries to connect. If the `maf-app-dapr-cli` resource fails with `error connecting to redis at localhost:16379`, restart that resource (or run `aspire run` again).
 
 ### Option B: Diagrid
 

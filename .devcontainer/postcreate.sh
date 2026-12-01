@@ -9,5 +9,5 @@ echo 'export PATH="$HOME/.aspire/bin:$PATH"' >> ~/.bashrc
 export PATH="$HOME/.aspire/bin:$PATH"
 
 # Local Dapr mode needs the Dapr runtime, placement and scheduler containers.
-dapr uninstall || true
+dapr uninstall --all || true
 dapr init --runtime-version 1.19.2
