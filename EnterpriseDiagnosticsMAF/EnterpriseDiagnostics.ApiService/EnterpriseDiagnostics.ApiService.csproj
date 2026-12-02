@@ -24,7 +24,7 @@
     <PackageReference Include="Dapr.Metadata" Version="1.19.1" />
     <PackageReference Include="Dapr.StateManagement" Version="1.19.1" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.4.1" />
-    <PackageReference Include="OpenAI" Version="2.9.1" />
+    <PackageReference Include="OpenAI" Version="2.15.0" />
   </ItemGroup>
 
 </Project>
