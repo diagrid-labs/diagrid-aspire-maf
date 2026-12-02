@@ -1,6 +1,8 @@
 using System.Reflection;
 using CommunityToolkit.Aspire.Hosting.Dapr;
 using Diagrid.Aspire.Hosting.Catalyst;
+using Aspire.Hosting.Lifecycle;
+using EnterpriseDiagnostics.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -10,7 +12,7 @@ var openAiApiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
 // USE_CATALYST=true runs against Diagrid, anything else runs against the locally installed Dapr.
 var useCatalyst = bool.TryParse(Environment.GetEnvironmentVariable("USE_CATALYST"), out var catalyst) && catalyst;
 
-var apiService = builder.AddProject<Projects.EnterpriseDiagnostics_ApiService>("maf-app")
+var apiService = builder.AddDotnetProject("maf-app", "../EnterpriseDiagnostics.ApiService/EnterpriseDiagnostics.ApiService.csproj")
     .WithEnvironment("OPENAI_API_KEY", openAiApiKey);
 
 if (useCatalyst)
@@ -31,13 +33,18 @@ else
 {
     builder.AddDapr();
 
+    // Makes the Dapr sidecar wait for Valkey (see FlowDaprSidecarAnnotations.cs).
+    builder.Services.AddEventingSubscriber<FlowDaprSidecarAnnotations>();
+
     string executingPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)
         ?? throw new("Where am I?");
 
     // Valkey is the state store for workflow state (see Resources/state.yaml).
+    // note: The image tag is pinned to an exact version and bumped by hand (Dependabot can't see tags in C#).
     var cachePassword = builder.AddParameter("cache-password", "state-store-123", secret: true);
     var cache = builder
         .AddValkey("cache", 16379, cachePassword)
+        .WithImageTag("9.2.1")
         .WithContainerName("workflow-state")
         .WithDataVolume("workflow-state-data");
 
@@ -46,8 +53,7 @@ else
         {
             LogLevel = "debug",
             ResourcesPaths = [Path.Join(executingPath, "Resources")],
-        })
-        .WaitFor(cache);
+        });
 
     // Diagrid Dapr Dev Dashboard (optional, must be installed locally): http://localhost:9090
     builder.AddExecutable("dapr-dev-dashboard", "diagrid-dev-dashboard", ".",

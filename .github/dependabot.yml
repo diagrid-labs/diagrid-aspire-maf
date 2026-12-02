@@ -1,0 +1,42 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    # The repo doesn't use central package management, so every project folder is listed.
+    # The AppHost is included so the Aspire packages stay in step.
+    directories:
+      - "/EnterpriseDiagnosticsMAF/EnterpriseDiagnostics.AppHost"
+      - "/EnterpriseDiagnosticsMAF/EnterpriseDiagnostics.ApiService"
+      - "/EnterpriseDiagnosticsMAF/EnterpriseDiagnostics.ServiceDefaults"
+      - "/EnterpriseDiagnosticsMAF/EnterpriseDiagnostics.Tests"
+    schedule:
+      interval: weekly
+    groups:
+      dapr:
+        patterns:
+          - "Dapr.*"
+      aspire:
+        patterns:
+          - "Aspire.*"
+          - "CommunityToolkit.Aspire.*"
+      diagrid:
+        patterns:
+          - "Diagrid.*"
+    ignore:
+      # The projects target net10.0. The next majors of these packages need net11.0, so they
+      # stay on 10.x until the repo moves to .NET 11.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      # CommunityToolkit.Aspire.Hosting.Dapr stays on 13.0.0, the version that works with Aspire 17.
+      - dependency-name: "CommunityToolkit.Aspire.*"
+        update-types: ["version-update:semver-major"]
+      # The READMEs pin the Aspire CLI to 17.0.0, so Aspire.* stays on 17.x until the READMEs move
+      # to the next major with it.
+      - dependency-name: "Aspire.*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
